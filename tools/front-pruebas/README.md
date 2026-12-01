@@ -34,6 +34,19 @@ panel lo pide).
 
 ## 2. Preparar Supabase desde cero
 
+Antes de abrir el front, puedes comprobar en segundos que el proyecto tiene todo
+lo necesario:
+
+```powershell
+$env:SUPABASE_URL = "https://TU-PROYECTO.supabase.co"
+$env:SUPABASE_ANON_KEY = "TU-ANON-KEY"
+node tools/verificar-backend/index.mjs
+Remove-Item Env:SUPABASE_URL, Env:SUPABASE_ANON_KEY
+```
+
+Si todo sale `OK`, sigue con los datos iniciales. Guía completa:
+[`tools/verificar-backend/README.md`](../verificar-backend/README.md).
+
 ### 2.1 Aplicar migraciones
 
 Con Supabase CLI:
