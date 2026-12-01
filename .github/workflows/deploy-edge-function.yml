@@ -55,3 +55,24 @@ jobs:
         run: |
           supabase functions deploy invitar-usuario --yes
           supabase secrets set "APP_REDIRECT_URL=$APP_REDIRECT_URL" --yes
+
+      - name: Verificar que la funcion responde
+        env:
+          PROJECT_REF: ${{ inputs.project_ref }}
+        run: |
+          url="https://${PROJECT_REF}.supabase.co/functions/v1/invitar-usuario"
+          for intento in $(seq 1 12); do
+            estado=$(curl -s -o /dev/null -w '%{http_code}' \
+              -X POST "$url" \
+              -H 'Content-Type: application/json' \
+              -d '{}' || true)
+            if [ "$estado" = "401" ]; then
+              echo "La funcion esta desplegada y exige sesion (HTTP 401)."
+              exit 0
+            fi
+            echo "Intento ${intento}: HTTP ${estado}; reintentando en 5 s."
+            sleep 5
+          done
+          echo "La funcion no respondio 401 tras el despliegue." >&2
+          echo "Revisa los logs de la Edge Function y los secretos del proyecto." >&2
+          exit 1
