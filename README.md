@@ -361,6 +361,8 @@ La herramienta nunca acepta `service_role`, no guarda credenciales y solo hace l
 | 2026-11-25 | Release MT-02 — verificar índices declarados | `develop` | [#108](https://github.com/dgiron-2025071/AppCarrousel/pull/108) | Mergeado a `main` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, CI |
 | 2026-11-26 | Front de pruebas independiente para la API | `dgiron-2025071` | [#109](https://github.com/dgiron-2025071/AppCarrousel/pull/109) | Mergeado a `develop` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, CI |
 | 2026-11-26 | Release MT-02 — front de pruebas independiente | `develop` | [#110](https://github.com/dgiron-2025071/AppCarrousel/pull/110) | Mergeado a `main` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, CI |
+| 2026-12-01 | Verificación del backend desplegado sin Docker | `dgiron-2025071` | [#111](https://github.com/dgiron-2025071/AppCarrousel/pull/111) | Mergeado a `develop` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, verificador 20, CI |
+| 2026-12-01 | Release MT-02 — verificación del backend desplegado | `develop` | [#112](https://github.com/dgiron-2025071/AppCarrousel/pull/112) | Mergeado a `main` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, verificador 20, CI |
 
 > Nota de proceso: el PR #1 se creó como borrador y GitHub devolvió un error de GraphQL al intentar marcarlo como listo. Se cerró y se recreó como PR #2. El PR #14 no existe.
 
