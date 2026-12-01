@@ -33,10 +33,20 @@ api_url = "http://127.0.0.1"
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["http://127.0.0.1:3000"]
+# 5173 es el puerto del front estático de tools/front-pruebas.
+additional_redirect_urls = [
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]
 jwt_expiry = 3600
 enable_signup = true
 
 [storage]
 enabled = true
 file_size_limit = "50MiB"
+
+# La plataforma valida el JWT antes de ejecutar la función. No la desactives:
+# la función confía en esa validación además de comprobar el perfil del admin.
+[functions.invitar-usuario]
+verify_jwt = true
