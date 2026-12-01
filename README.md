@@ -13,7 +13,7 @@ El núcleo se diseñó desde el inicio para escalar a toda la empresa sin datos 
 | Backend y base de datos | Supabase / PostgreSQL 17, RLS, Realtime | Migraciones `0001`-`0033` implementadas y validadas |
 | Backend serverless | TypeScript sobre Deno (Supabase Edge Functions) | `invitar-usuario` implementada, verificada con `deno check` y 47 pasos de integración |
 | Tooling | pnpm 12.16.1, Supabase CLI 3.0.0, Git, GitHub CLI | Instalado |
-| Herramientas internas | `db-validation` (PostgreSQL portátil), `importar-ceco` (CSV → SQL idempotente) y `front-pruebas` (interfaz independiente de API) | Implementadas y probadas |
+| Herramientas internas | `db-validation` (PostgreSQL portátil), `importar-ceco` (CSV → SQL idempotente), `front-pruebas` (interfaz independiente de API) y `verificar-backend` (preflight del proyecto desplegado) | Implementadas y probadas |
 | Mapas y geolocalización | OpenStreetMap + `flutter_map`, GPS nativo (`geolocator`) | Implementado con `InteractiveFlag.none` |
 | Distribución Android | APK directo | `flutter build apk --debug` validado |
 
@@ -69,7 +69,7 @@ No existe autoelevación: `authenticated` solo tiene `SELECT` sobre `public.perf
 - [x] Invitación automática de administradores con Edge Function y `service_role` (`supabase/functions/invitar-usuario`).
 - [x] Verificación estática de la Edge Function con `deno check`, `deno lint` y `deno fmt --check`.
 - [x] **47 pasos de integración y 34 pruebas unitarias por capa de la Edge Function OK, 0 fallos** (`npx -y deno test -A supabase/functions/tests/*.ts`), con un Supabase falso local.
-- [x] CI en GitHub Actions: `flutter analyze`, `flutter test`, arnés de PostgreSQL, importador de CECOs, front de pruebas y verificaciones de la Edge Function en cada push y PR.
+- [x] CI en GitHub Actions: `flutter analyze`, `flutter test`, arnés de PostgreSQL, importador de CECOs, front de pruebas, verificación del backend desplegado y verificaciones de la Edge Function en cada push y PR.
 - [x] Front de pruebas independiente con 14 consultas, 17 acciones y consola genérica; sin credenciales persistidas y sin tocar Flutter ni la web existente.
 - [ ] Despliegue y prueba de la Edge Function contra un proyecto Supabase real (requiere credenciales).
 - [ ] Validación con `supabase db reset` y JWT reales de Supabase (requiere Docker/WSL2).
@@ -169,8 +169,10 @@ se exponen por módulo y `main.dart` solo inicializa Supabase y monta la app.
 
 ```text
 tools/
-├── db-validation/   # PostgreSQL 17.9 portátil + emulación de Supabase
-└── importar-ceco/   # CSV de centros de costo → SQL idempotente
+├── db-validation/       # PostgreSQL 17.9 portátil + emulación de Supabase
+├── importar-ceco/       # CSV de centros de costo → SQL idempotente
+├── front-pruebas/       # interfaz web independiente para probar la API
+└── verificar-backend/   # preflight de un proyecto Supabase desplegado
 ```
 
 `tools/importar-ceco` no versiona datos reales: `datos/`, `salida/` y
@@ -243,6 +245,19 @@ npx -y deno test -A supabase/functions/tests/*.ts
 ```
 
 Las pruebas de integración levantan un servidor que emula Supabase Auth/PostgREST y ejecutan la función en un puerto libre. Cubren CORS, sesión, perfil, claims del token, validaciones del cuerpo, empresa y subárbol, invitación de empleado/admin, correo duplicado, error de envío, rollback al fallar `app_metadata`, reconciliación paginada de huérfanas y timeouts con `504`. El mismo Workflow aplica `deno check`, `deno lint` y `deno fmt --check` a la función y a su arnés. Resultado actual: **47 pruebas OK, 0 fallos**.
+
+### Verificación del proyecto desplegado
+
+`tools/verificar-backend` comprueba un proyecto Supabase real **sin Docker** con la URL y la clave pública (anon/publishable). Valida que Auth responda, que existan las 12 tablas, las 2 vistas, las 4 RPC y la Edge Function `invitar-usuario`, y que `anon` siga sin poder leer filas ni ejecutar RPC de negocio:
+
+```powershell
+$env:SUPABASE_URL = "https://TU-PROYECTO.supabase.co"
+$env:SUPABASE_ANON_KEY = "TU-ANON-KEY"
+node tools/verificar-backend/index.mjs
+Remove-Item Env:SUPABASE_URL, Env:SUPABASE_ANON_KEY
+```
+
+La herramienta nunca acepta `service_role`, no guarda credenciales y solo hace lecturas o llamadas que deben ser rechazadas. Sus pruebas (`contrato` y `verificar`) se ejecutan en CI sin red ni secretos. Ver [`tools/verificar-backend/README.md`](tools/verificar-backend/README.md).
 
 ## Historial de cambios
 

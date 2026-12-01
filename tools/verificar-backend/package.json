@@ -1,0 +1,9 @@
+{
+  "name": "carrousel-verificar-backend",
+  "private": true,
+  "type": "module",
+  "description": "Verificación de solo lectura del backend Supabase desplegado",
+  "scripts": {
+    "test": "node test/contrato.test.mjs && node test/verificar.test.mjs"
+  }
+}
