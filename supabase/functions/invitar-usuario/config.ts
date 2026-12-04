@@ -13,6 +13,10 @@ export const VENTANA_HUERFANO_MS = 10 * 60 * 1000;
 export const USUARIOS_POR_PAGINA = 100;
 export const MAX_PAGINAS_USUARIOS = 20;
 
+// Un cuerpo válido son cuatro campos cortos (correo, nombre, rol y un uuid).
+// El límite se aplica sobre el texto ya leído, sin confiar en Content-Length.
+export const LIMITE_CUERPO_BYTES = 4096;
+
 // Limite de espera por llamada a Auth/PostgREST. Sin el, una peticion colgada
 // mantiene viva la Edge Function hasta el timeout de la plataforma y el cliente
 // no sabe si la invitacion llego a crearse. `504` significa "dependencia no
