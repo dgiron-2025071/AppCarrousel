@@ -363,6 +363,8 @@ La herramienta nunca acepta `service_role`, no guarda credenciales y solo hace l
 | 2026-11-26 | Release MT-02 — front de pruebas independiente | `develop` | [#110](https://github.com/dgiron-2025071/AppCarrousel/pull/110) | Mergeado a `main` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, CI |
 | 2026-12-01 | Verificación del backend desplegado sin Docker | `dgiron-2025071` | [#111](https://github.com/dgiron-2025071/AppCarrousel/pull/111) | Mergeado a `develop` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, verificador 20, CI |
 | 2026-12-01 | Release MT-02 — verificación del backend desplegado | `develop` | [#112](https://github.com/dgiron-2025071/AppCarrousel/pull/112) | Mergeado a `main` | 381 DB, 40 importador, 47 pasos + 34 unitarias Deno, front 14+17, verificador 20, CI |
+| 2026-12-04 | Backend — contrato de columnas de los clientes y endurecimiento de la función | `dgiron-2025071` | [#115](https://github.com/dgiron-2025071/AppCarrousel/pull/115) | Mergeado a `develop` | 384 DB, 40 importador, 49 pasos + 35 unitarias Deno, front 14+17, verificador 20, CI |
+| 2026-12-04 | Release MT-02 — contrato de columnas y endurecimiento | `develop` | [#116](https://github.com/dgiron-2025071/AppCarrousel/pull/116) | Mergeado a `main` | 384 DB, 40 importador, 49 pasos + 35 unitarias Deno, front 14+17, verificador 20, CI |
 
 > Nota de proceso: el PR #1 se creó como borrador y GitHub devolvió un error de GraphQL al intentar marcarlo como listo. Se cerró y se recreó como PR #2. El PR #14 no existe.
 
