@@ -14,9 +14,9 @@ es el adaptador HTTP:
 
 | Módulo | Capa |
 |---|---|
-| `index.ts` | HTTP: CORS, método, JSON y arranque del servidor. |
-| `config.ts` | Entorno, redirect y límites de timeout/paginación. |
-| `respuestas.ts` | Respuestas JSON y traducción de fallos no controlados. |
+| `index.ts` | HTTP: CORS, método, JSON, límite de cuerpo y arranque del servidor. |
+| `config.ts` | Entorno, redirect y límites de timeout, paginación y cuerpo. |
+| `respuestas.ts` | Respuestas JSON, cabeceras de seguridad, identificador de petición y fallos no controlados. |
 | `validacion.ts` | Normalización del cuerpo y decodificación de claims. |
 | `clientes.ts` | Clientes de Supabase con `fetch` acotado por timeout. |
 | `autorizacion.ts` | Sesión, perfil, empresa y subárbol autorizado. |
@@ -53,6 +53,13 @@ inferior conoce el transporte HTTP.
   `401` ni una reversión afirmada. El timeout se propaga como aborto para que
   `postgrest-js` no lo reintente con backoff.
 - No se usa `user_metadata` para autorización.
+- Todas las respuestas llevan `X-Content-Type-Options: nosniff`,
+  `Cache-Control: no-store` y `Referrer-Policy: no-referrer`. Cada petición
+  genera un `X-Request-Id` que también aparece en las alertas de los logs, para
+  cruzar el mensaje que ve la persona con el registro del servidor sin exponer
+  detalles internos.
+- El cuerpo se lee como texto y se rechaza con `413` si supera 4096 bytes,
+  después de verificar la sesión. El límite no depende de `Content-Length`.
 
 ### Cuerpo de la petición
 
@@ -154,10 +161,13 @@ npx -y deno test -A supabase/functions/tests/invitar_usuario_test.ts
 
 El arnés levanta un servidor HTTP que emula los endpoints de Supabase Auth y
 PostgREST usados por la función, arranca `invitar-usuario` como subproceso en un
-puerto libre (`PORT`) y verifica **47 escenarios**, con una segunda instancia en
+puerto libre (`PORT`) y verifica **49 escenarios**, con una segunda instancia en
 `AUTH_TIMEOUT_MS=300` para las pruebas de plazo agotado:
 
 - CORS, método distinto de `POST` y ausencia o invalidez de la sesión.
+- Cabeceras de seguridad e identificador distinto por petición en el preflight
+  y en las respuestas; cuerpo mayor a 4096 bytes rechazado con `413` antes de
+  llamar a Auth.
 - Perfil inexistente, inactivo, con rol distinto de `admin` o con error de
   consulta.
 - Claims del token degradados o desalineados con el perfil (`rol`, `empresa_id`

@@ -403,6 +403,7 @@ interface RespuestaInvocada {
   status: number;
   json: Record<string, unknown> | null;
   texto: string;
+  cabeceras: Headers;
 }
 
 async function invocar(
@@ -431,7 +432,7 @@ async function invocar(
   } catch {
     json = null;
   }
-  return { status: res.status, json, texto };
+  return { status: res.status, json, texto, cabeceras: res.headers };
 }
 
 function peticion(metodo: string, pathname: string): PeticionRegistrada {
@@ -486,7 +487,49 @@ Deno.test({
         const res = await fetch(funcion.base, { method: "OPTIONS" });
         assertEquals(res.status, 200);
         assertEquals(res.headers.get("access-control-allow-origin"), "*");
+        assertEquals(res.headers.get("x-content-type-options"), "nosniff");
+        assertEquals(res.headers.get("cache-control"), "no-store");
+        assertEquals(res.headers.get("referrer-policy"), "no-referrer");
+        assert(res.headers.get("x-request-id"), "Falta X-Request-Id");
         assertEquals(await res.text(), "ok");
+      });
+
+      await t.step(
+        "las respuestas llevan seguridad e identificador",
+        async () => {
+          estado = estadoInicial();
+          const res = await invocar(funcion.base, { method: "GET" });
+          assertEquals(res.status, 405);
+          assertEquals(res.cabeceras.get("access-control-allow-origin"), "*");
+          assertEquals(res.cabeceras.get("x-content-type-options"), "nosniff");
+          assertEquals(res.cabeceras.get("cache-control"), "no-store");
+          assertEquals(res.cabeceras.get("referrer-policy"), "no-referrer");
+          const id = res.cabeceras.get("x-request-id");
+          assert(id && id.length > 0, "Falta X-Request-Id en la respuesta");
+          // Cada petición debe tener un identificador distinto.
+          const otra = await invocar(funcion.base, { method: "GET" });
+          assert(
+            otra.cabeceras.get("x-request-id") !== id,
+            "Dos peticiones compartieron X-Request-Id",
+          );
+        },
+      );
+
+      await t.step("cuerpo mayor al límite responde 413", async () => {
+        estado = estadoInicial();
+        // La sesión y el perfil son válidos: el rechazo debe venir del tamaño,
+        // no de la autorización ni del JSON.
+        const res = await invocar(funcion.base, {
+          rawBody: JSON.stringify({ relleno: "x".repeat(5000) }),
+        });
+        assertEquals(res.status, 413);
+        assertEquals(res.json, {
+          error: "El cuerpo supera el tamaño permitido.",
+        });
+        assertEquals(
+          estado.peticiones.some((p) => p.pathname === "/auth/v1/invite"),
+          false,
+        );
       });
 
       await t.step("método distinto de POST", async () => {

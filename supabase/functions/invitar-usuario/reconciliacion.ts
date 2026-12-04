@@ -18,7 +18,9 @@ export type ResultadoReconciliacion =
 export async function reconciliarInvitacionFallida(
   admin: ClienteSupabase,
   email: string,
+  idPeticion?: string,
 ): Promise<ResultadoReconciliacion> {
+  const sello = `[${idPeticion ?? "sin-id"}]`;
   try {
     const ahora = Date.now();
     let pagina = 1;
@@ -26,7 +28,7 @@ export async function reconciliarInvitacionFallida(
     while (true) {
       if (pagina > MAX_PAGINAS_USUARIOS) {
         console.error(
-          "ALERTA: se agotó el techo de páginas al buscar la huérfana de",
+          `${sello} ALERTA: se agotó el techo de páginas al buscar la huérfana de`,
           email,
         );
         return "error";
@@ -55,7 +57,7 @@ export async function reconciliarInvitacionFallida(
           .deleteUser(huerfano.id);
         if (deleteError) {
           console.error(
-            "ALERTA: no se pudo limpiar la invitación huérfana de",
+            `${sello} ALERTA: no se pudo limpiar la invitación huérfana de`,
             email,
             deleteError.message,
           );
@@ -68,7 +70,7 @@ export async function reconciliarInvitacionFallida(
       if (typeof siguiente === "number") {
         if (siguiente <= pagina || siguiente > MAX_PAGINAS_USUARIOS) {
           console.error(
-            "ALERTA: paginación de Auth inconsistente para",
+            `${sello} ALERTA: paginación de Auth inconsistente para`,
             email,
             `pagina=${pagina} siguiente=${siguiente}`,
           );
@@ -82,7 +84,7 @@ export async function reconciliarInvitacionFallida(
       pagina += 1;
     }
   } catch (error) {
-    console.error("ALERTA: falló la reconciliación de", email, error);
+    console.error(`${sello} ALERTA: falló la reconciliación de`, email, error);
     return esTimeout(error) ? "timeout" : "error";
   }
 }

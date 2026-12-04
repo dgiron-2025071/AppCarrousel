@@ -71,6 +71,13 @@ dejan datos ni privilegios modificados.
   extrae de las migraciones todo `CREATE INDEX` y exige que el índice exista en
   la base. Una migración que elimine, renombre o reordene esos índices rompe la
   suite.
+- Contrato de columnas de los clientes: `clientes.mjs` (probado en
+  `clientes.test.mjs`) extrae las tablas y columnas que usan la app móvil y el
+  catálogo de `tools/front-pruebas/presets.mjs`, y las contrasta con
+  `information_schema.columns`. Si una migración renombra o elimina una columna
+  que un cliente consulta o escribe, la suite falla aunque ninguna prueba
+  funcional toque esa columna. Una prueba negativa con una columna inventada
+  confirma que el contraste detecta el problema.
 - Jerarquía: cálculo de `ruta`, FK cross-tenant, anti-ciclos, códigos únicos
   por empresa y límite de 32 niveles.
 - Propagación de `ruta` al subárbol al mover un centro.
@@ -195,7 +202,7 @@ dejan datos ni privilegios modificados.
   el arnés.
 - Auditoría: `actualizado_en` y `actualizado_por`.
 
-Resultado actual: **381 pruebas OK, 0 FAIL**.
+Resultado actual: **384 pruebas OK, 0 FAIL**.
 
 ## Límites
 

@@ -14,13 +14,16 @@ export interface ParametrosInvitacion {
   idUsuario: string;
   redirectTo: string;
   admin: ClienteSupabase;
+  idPeticion?: string;
 }
 
 export async function ejecutarInvitacion(
   parametros: ParametrosInvitacion,
 ): Promise<Response> {
-  const { datos, autorizacion, idUsuario, redirectTo, admin } = parametros;
+  const { datos, autorizacion, idUsuario, redirectTo, admin, idPeticion } =
+    parametros;
   const { email, nombre, rol, centroId } = datos;
+  const sello = `[${idPeticion ?? "sin-id"}]`;
 
   const autorizacionResultado = await autorizar(
     admin,
@@ -44,9 +47,17 @@ export async function ejecutarInvitacion(
     }
     const timeoutInvitacion = esTimeout(invitacionError);
     if (timeoutInvitacion) {
-      console.error("ALERTA: timeout al invitar a", email, invitacionError);
+      console.error(
+        `${sello} ALERTA: timeout al invitar a`,
+        email,
+        invitacionError,
+      );
     }
-    const reconciliacion = await reconciliarInvitacionFallida(admin, email);
+    const reconciliacion = await reconciliarInvitacionFallida(
+      admin,
+      email,
+      idPeticion,
+    );
     if (reconciliacion === "error") {
       return error(
         "No se pudo enviar la invitación ni verificar si quedó una cuenta huérfana. Revisa Auth.",
@@ -96,7 +107,7 @@ export async function ejecutarInvitacion(
     // revisión manual en vez de afirmar una reversión.
     if (esTimeout(claimsError)) {
       console.error(
-        "ALERTA: timeout al asignar el alcance de",
+        `${sello} ALERTA: timeout al asignar el alcance de`,
         invitacion.user.id,
         claimsError,
       );
@@ -114,7 +125,7 @@ export async function ejecutarInvitacion(
 
     if (rollbackError) {
       console.error(
-        "ALERTA: no se pudo revertir la invitación de",
+        `${sello} ALERTA: no se pudo revertir la invitación de`,
         invitacion.user.id,
         rollbackError.message,
       );

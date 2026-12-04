@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parsearCsv } from '../importar-ceco/lib/csv.mjs';
 import { construirPlan, generarSql } from '../importar-ceco/lib/ceco.mjs';
+import { extraerContratoClientes, faltantes } from './clientes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..', '..');
@@ -526,6 +527,46 @@ eq('ninguna función es ejecutable por PUBLIC/anon', await scalar(`
       )
     )
 `), 0);
+
+// -----------------------------------------------------------------------------
+// Contrato de columnas de los clientes
+// -----------------------------------------------------------------------------
+// La app móvil y el front de pruebas leen y escriben columnas concretas. Si una
+// migración las renombra o elimina, el arnés debe fallar aunque ninguna prueba
+// funcional toque esa consulta. El extractor vive en `clientes.mjs` y sus
+// pruebas en `clientes.test.mjs`.
+group('Contrato de columnas de los clientes');
+const contratoClientes = await extraerContratoClientes(repo);
+const columnasReales = new Map();
+for (const fila of (await q(`
+  select table_name, column_name
+  from information_schema.columns
+  where table_schema = 'public'
+`)).rows) {
+  if (!columnasReales.has(fila.table_name)) {
+    columnasReales.set(fila.table_name, new Set());
+  }
+  columnasReales.get(fila.table_name).add(fila.column_name);
+}
+const TABLAS_CLIENTES = [
+  'empresas', 'centros_costo', 'parques', 'parques_centros', 'perfiles',
+  'jornadas', 'solicitudes_horas_extras', 'registros_pendientes', 'horarios',
+  'jornadas_ajustes', 'cumplimiento_jornadas', 'reporte_horas_extras',
+];
+const tablasNoReconocidas = TABLAS_CLIENTES.filter((t) => !contratoClientes.has(t));
+ok('el extractor reconoce las tablas que usan los clientes',
+  tablasNoReconocidas.length === 0, tablasNoReconocidas.join(', '));
+const columnasFaltantes = faltantes(contratoClientes, columnasReales);
+ok('toda columna que usan los clientes existe en el esquema',
+  columnasFaltantes.length === 0, columnasFaltantes.join(', '));
+// Prueba negativa: si el contraste no detectara una columna inventada, la
+// comprobación anterior sería inútil.
+const contratoInventado = new Map([
+  ['perfiles', new Set(['columna_que_no_existe'])],
+]);
+eq('el contraste de columnas detecta una columna inventada',
+  faltantes(contratoInventado, columnasReales),
+  ['perfiles.columna_que_no_existe']);
 
 // -----------------------------------------------------------------------------
 // Jerarquía
