@@ -30,15 +30,20 @@
 
 import { verificarSesion } from "./autorizacion.ts";
 import { clienteAdmin, clienteSolicitante } from "./clientes.ts";
-import { leerConfiguracion, PUERTO } from "./config.ts";
-import { CORS, error, respuestaFalloNoControlado } from "./respuestas.ts";
+import { leerConfiguracion, LIMITE_CUERPO_BYTES, PUERTO } from "./config.ts";
+import {
+  cabeceras,
+  error,
+  respuestaFalloNoControlado,
+  sellar,
+} from "./respuestas.ts";
 import { ejecutarInvitacion } from "./servicio.ts";
 import type { InvitarBody } from "./tipos.ts";
 import { validarCuerpo } from "./validacion.ts";
 
-async function manejar(req: Request): Promise<Response> {
+async function manejar(req: Request, idPeticion: string): Promise<Response> {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS });
+    return new Response("ok", { headers: cabeceras() });
   }
   if (req.method !== "POST") {
     return error("Método no permitido.", 405);
@@ -62,9 +67,19 @@ async function manejar(req: Request): Promise<Response> {
   const sesion = await verificarSesion(solicitante);
   if (sesion.respuesta) return sesion.respuesta;
 
+  let texto: string;
+  try {
+    texto = await req.text();
+  } catch {
+    return error("No se pudo leer el cuerpo.");
+  }
+  if (new TextEncoder().encode(texto).byteLength > LIMITE_CUERPO_BYTES) {
+    return error("El cuerpo supera el tamaño permitido.", 413);
+  }
+
   let cuerpo: InvitarBody;
   try {
-    cuerpo = await req.json();
+    cuerpo = JSON.parse(texto) as InvitarBody;
   } catch {
     return error("El cuerpo debe ser JSON válido.");
   }
@@ -82,13 +97,15 @@ async function manejar(req: Request): Promise<Response> {
     idUsuario: sesion.id,
     redirectTo: configuracion.redirectTo,
     admin,
+    idPeticion,
   });
 }
 
 Deno.serve({ port: PUERTO }, async (req: Request) => {
+  const idPeticion = crypto.randomUUID();
   try {
-    return await manejar(req);
+    return sellar(await manejar(req, idPeticion), idPeticion);
   } catch (fallo) {
-    return respuestaFalloNoControlado(fallo);
+    return sellar(respuestaFalloNoControlado(fallo, idPeticion), idPeticion);
   }
 });

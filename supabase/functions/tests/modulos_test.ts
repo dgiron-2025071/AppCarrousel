@@ -27,6 +27,8 @@ import {
   error,
   json,
   respuestaFalloNoControlado,
+  SEGURIDAD,
+  sellar,
 } from "../invitar-usuario/respuestas.ts";
 import {
   claimsDelToken,
@@ -162,7 +164,10 @@ Deno.test("errores: la marca de timeout sobrevive a supabase-js", () => {
 });
 
 Deno.test("respuestas: los timeouts dan 504 y los fallos internos no filtran detalles", async () => {
-  const timeout = respuestaFalloNoControlado({ message: MARCA_TIMEOUT });
+  const timeout = respuestaFalloNoControlado(
+    { message: MARCA_TIMEOUT },
+    "id-timeout",
+  );
   assertEquals(timeout.status, 504);
   assertEquals(await timeout.json(), {
     error: "Una dependencia no respondió a tiempo. Intenta de nuevo.",
@@ -183,6 +188,24 @@ Deno.test("respuestas: los timeouts dan 504 y los fallos internos no filtran det
   assertEquals(correcta.status, 201);
   assertEquals(await correcta.json(), { ok: true });
   assertEquals(CORS["Access-Control-Allow-Methods"], "POST, OPTIONS");
+});
+
+Deno.test("respuestas: cabeceras de seguridad e identificador de petición", async () => {
+  assertEquals(SEGURIDAD["X-Content-Type-Options"], "nosniff");
+  assertEquals(SEGURIDAD["Cache-Control"], "no-store");
+  assertEquals(SEGURIDAD["Referrer-Policy"], "no-referrer");
+
+  const base = json({ ok: true });
+  assertEquals(base.headers.get("X-Content-Type-Options"), "nosniff");
+  assertEquals(base.headers.get("Cache-Control"), "no-store");
+  assertEquals(base.headers.get("Referrer-Policy"), "no-referrer");
+  assertEquals(base.headers.get("X-Request-Id"), null);
+
+  const sellada = sellar(base, "id-123");
+  assertEquals(sellada.headers.get("X-Request-Id"), "id-123");
+  assertEquals(sellada.headers.get("X-Content-Type-Options"), "nosniff");
+  assertEquals(sellada.headers.get("Access-Control-Allow-Origin"), "*");
+  assertEquals(await sellada.json(), { ok: true });
 });
 
 interface UsuarioListado {
